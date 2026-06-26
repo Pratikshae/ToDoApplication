@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>To-Do</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      min-height: 100vh;
+      background: #f0f0ec;
+      font-family: 'Georgia', serif;
+      display: flex;
+      justify-content: center;
+      padding: 48px 16px 80px;
+      color: #1a1a1a;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 520px;
+    }
+
+    header {
+      margin-bottom: 36px;
+    }
+
+    h1 {
+      font-size: 2.4rem;
+      font-weight: normal;
+      letter-spacing: -0.02em;
+      line-height: 1;
+    }
+
+    h1 span {
+      display: block;
+      font-size: 0.85rem;
+      font-family: 'Courier New', monospace;
+      letter-spacing: 0.08em;
+      color: #888;
+      margin-bottom: 6px;
+      text-transform: uppercase;
+    }
+
+    .add-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 28px;
+    }
+
+    .add-row input {
+      flex: 1;
+      padding: 12px 14px;
+      font-size: 1rem;
+      font-family: inherit;
+      border: 2px solid #1a1a1a;
+      background: #fff;
+      border-radius: 0;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    .add-row input:focus {
+      border-color: #5a6fff;
+    }
+
+    .add-row input::placeholder { color: #bbb; }
+
+    .add-row button {
+      padding: 12px 20px;
+      font-size: 1.3rem;
+      background: #1a1a1a;
+      color: #f0f0ec;
+      border: 2px solid #1a1a1a;
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s;
+      line-height: 1;
+    }
+
+    .add-row button:hover {
+      background: #5a6fff;
+      border-color: #5a6fff;
+    }
+
+    .filters {
+      display: flex;
+      gap: 4px;
+      margin-bottom: 20px;
+    }
+
+    .filters button {
+      padding: 5px 14px;
+      font-size: 0.78rem;
+      font-family: 'Courier New', monospace;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      background: transparent;
+      border: 1.5px solid #ccc;
+      cursor: pointer;
+      color: #888;
+      transition: all 0.12s;
+    }
+
+    .filters button.active,
+    .filters button:hover {
+      background: #1a1a1a;
+      border-color: #1a1a1a;
+      color: #f0f0ec;
+    }
+
+    #todo-list { list-style: none; }
+
+    .todo-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 14px 0;
+      border-bottom: 1px solid #ddd;
+      animation: fadeIn 0.18s ease;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(-4px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .todo-check {
+      width: 20px;
+      height: 20px;
+      border: 2px solid #1a1a1a;
+      background: transparent;
+      flex-shrink: 0;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.12s, border-color 0.12s;
+    }
+
+    .todo-check.done {
+      background: #1a1a1a;
+      border-color: #1a1a1a;
+    }
+
+    .todo-check.done::after {
+      content: '';
+      display: block;
+      width: 5px;
+      height: 9px;
+      border: 2px solid #f0f0ec;
+      border-top: none;
+      border-left: none;
+      transform: rotate(45deg) translateY(-1px);
+    }
+
+    .todo-title {
+      flex: 1;
+      font-size: 1rem;
+      line-height: 1.4;
+      word-break: break-word;
+    }
+
+    .todo-title.done {
+      text-decoration: line-through;
+      color: #aaa;
+    }
+
+    .todo-delete {
+      background: none;
+      border: none;
+      cursor: pointer;
+      color: #ccc;
+      font-size: 1.1rem;
+      padding: 2px 4px;
+      transition: color 0.12s;
+      flex-shrink: 0;
+    }
+
+    .todo-delete:hover { color: #e55; }
+
+    .empty {
+      text-align: center;
+      padding: 48px 0;
+      color: #aaa;
+      font-family: 'Courier New', monospace;
+      font-size: 0.85rem;
+      letter-spacing: 0.05em;
+    }
+
+    .summary {
+      margin-top: 16px;
+      font-family: 'Courier New', monospace;
+      font-size: 0.78rem;
+      color: #999;
+      letter-spacing: 0.04em;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .clear-btn {
+      background: none;
+      border: none;
+      font-family: 'Courier New', monospace;
+      font-size: 0.78rem;
+      color: #bbb;
+      cursor: pointer;
+      letter-spacing: 0.04em;
+      text-decoration: underline;
+      padding: 0;
+    }
+
+    .clear-btn:hover { color: #e55; }
+
+    .toast {
+      position: fixed;
+      bottom: 28px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: #1a1a1a;
+      color: #f0f0ec;
+      font-family: 'Courier New', monospace;
+      font-size: 0.8rem;
+      letter-spacing: 0.05em;
+      padding: 10px 20px;
+      opacity: 0;
+      transition: opacity 0.2s, transform 0.2s;
+      pointer-events: none;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <h1><span>spring boot</span>To-Do</h1>
+    </header>
+
+    <div class="add-row">
+      <input id="new-todo" type="text" placeholder="What needs doing?" maxlength="200" />
+      <button id="add-btn" title="Add task">+</button>
+    </div>
+
+    <div class="filters">
+      <button class="active" data-filter="all">All</button>
+      <button data-filter="active">Active</button>
+      <button data-filter="done">Done</button>
+    </div>
+
+    <ul id="todo-list"></ul>
+
+    <div class="summary">
+      <span id="count-label">0 tasks</span>
+      <button class="clear-btn" id="clear-done-btn" style="display:none">Clear done</button>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const API = '/api/todos';
+    let todos = [];
+    let filter = 'all';
+
+    async function fetchTodos() {
+      const res = await fetch(API);
+      todos = await res.json();
+      render();
+    }
+
+    async function addTodo() {
+      const input = document.getElementById('new-todo');
+      const title = input.value.trim();
+      if (!title) return;
+      const res = await fetch(API, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title })
+      });
+      if (res.ok) {
+        const todo = await res.json();
+        todos.push(todo);
+        input.value = '';
+        render();
+        showToast('Task added');
+      }
+    }
+
+    async function toggleTodo(id) {
+      const res = await fetch(`${API}/${id}/toggle`, { method: 'PATCH' });
+      if (res.ok) {
+        const updated = await res.json();
+        todos = todos.map(t => t.id === id ? updated : t);
+        render();
+      }
+    }
+
+    async function deleteTodo(id) {
+      const res = await fetch(`${API}/${id}`, { method: 'DELETE' });
+      if (res.ok) {
+        todos = todos.filter(t => t.id !== id);
+        render();
+        showToast('Task removed');
+      }
+    }
+
+    async function clearDone() {
+      const done = todos.filter(t => t.completed);
+      await Promise.all(done.map(t => fetch(`${API}/${t.id}`, { method: 'DELETE' })));
+      todos = todos.filter(t => !t.completed);
+      render();
+      showToast(`Cleared ${done.length} task${done.length !== 1 ? 's' : ''}`);
+    }
+
+    function visible() {
+      if (filter === 'active') return todos.filter(t => !t.completed);
+      if (filter === 'done')   return todos.filter(t => t.completed);
+      return todos;
+    }
+
+    function render() {
+      const list = document.getElementById('todo-list');
+      const items = visible();
+
+      if (items.length === 0) {
+        const msg = filter === 'done' ? 'Nothing done yet.' :
+                    filter === 'active' ? 'All caught up!' : 'Add your first task above.';
+        list.innerHTML = `<li class="empty">${msg}</li>`;
+      } else {
+        list.innerHTML = items.map(t => `
+          <li class="todo-item" data-id="${t.id}">
+            <div class="todo-check ${t.completed ? 'done' : ''}" onclick="toggleTodo(${t.id})"></div>
+            <span class="todo-title ${t.completed ? 'done' : ''}">${escHtml(t.title)}</span>
+            <button class="todo-delete" onclick="deleteTodo(${t.id})" title="Delete">✕</button>
+          </li>
+        `).join('');
+      }
+
+      const total = todos.length;
+      const doneCount = todos.filter(t => t.completed).length;
+      const activeCount = total - doneCount;
+
+      document.getElementById('count-label').textContent =
+        `${activeCount} active · ${doneCount} done`;
+
+      const clearBtn = document.getElementById('clear-done-btn');
+      clearBtn.style.display = doneCount > 0 ? 'inline' : 'none';
+    }
+
+    function escHtml(str) {
+      return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      clearTimeout(t._timer);
+      t._timer = setTimeout(() => t.classList.remove('show'), 2000);
+    }
+
+    // Event listeners
+    document.getElementById('add-btn').addEventListener('click', addTodo);
+    document.getElementById('new-todo').addEventListener('keydown', e => {
+      if (e.key === 'Enter') addTodo();
+    });
+    document.getElementById('clear-done-btn').addEventListener('click', clearDone);
+
+    document.querySelectorAll('.filters button').forEach(btn => {
+      btn.addEventListener('click', () => {
+        filter = btn.dataset.filter;
+        document.querySelectorAll('.filters button').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        render();
+      });
+    });
+
+    fetchTodos();
+  </script>
+</body>
+</html>
